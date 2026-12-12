@@ -80,10 +80,11 @@ jobs:
           username: ${{vars.DOCKERHUB_USERNAME}}
           password: ${{secrets.DOCKERHUB_TOKEN}}
         
-      - name: Docker build iamge and push
+      - name: Docker build image and push
         uses: docker/build-push-action@v7
         with:
           context: ./backend
           file: ./backend/Dockerfile
+          push: true
           tags: ${{vars.DOCKERHUB_USERNAME}}/devboard-backend:latest
       
