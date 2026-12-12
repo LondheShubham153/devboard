@@ -59,7 +59,7 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v6
         with:
-          go-version-file: 'go.mod'
+          go-version-file: go.mod
           cache-dependency-path: go.sum
         # Go linting includes both Go Formatter and Go Vet steps
       - name: Run Go Formatter
