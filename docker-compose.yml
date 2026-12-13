@@ -17,7 +17,6 @@ services:
       - "${POSTGRES_HOST_PORT}:5432"
 
   backend:
-    build: ./backend
     image: rahimdock/devboard-backend:${IMAGE_TAG:-latest}
     environment:
       PORT: "${BACKEND_PORT}"
@@ -29,7 +28,6 @@ services:
       - "${BACKEND_HOST_PORT}:${BACKEND_PORT}"   # host:container — direct curl/debug; the UI uses the gateway
 
   frontend:
-    build: ./frontend
     image: rahimdock/devboard-frontend:${IMAGE_TAG:-latest}
     depends_on:
       - backend
