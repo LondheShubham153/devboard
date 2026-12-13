@@ -1,4 +1,5 @@
 # Goal: To deploy the built images from CI steps once the CI workflow is succeeded.
+#Copy only cd.yml from advanced to master
 name: CD
 
 on:
