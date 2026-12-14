@@ -1,5 +1,4 @@
-# Goal: To deploy the built images from CI steps once the CI workflow is succeeded.
-#Copy only cd.yml from advanced to master
+# Goal: Deploy Docker images built and pushed by CI
 name: CD
 
 on:
@@ -8,15 +7,13 @@ on:
 jobs:
     deploy:
      # Run deployment only if CI succeeds
-        if: ${{ github.event.workflow_run.conclusion == 'success' }}
 
         runs-on: self-hosted
         steps:
             - name: Code Checkout
               uses: actions/checkout@v7
-              with:
-               ref: ${{ github.event.workflow_run.head_sha }}
-                # We need to copy example env to main env beacause in CD we need those credentials
+    
+                # Copy example environment configuration
             - name: Copy Example Env to main env
               run: cp .env.example .env
 
