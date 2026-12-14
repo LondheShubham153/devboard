@@ -88,4 +88,8 @@ jobs:
           # push: true is required in the docker/build-push-action step when you want to upload your Docker image to a container registry, such as Docker Hub or GHCR.
           push: true
           tags: ${{vars.DOCKERHUB_USERNAME}}/devboard-backend:latest
-      
+  
+  deploy:
+    needs: [frontend,backend]
+    uses: ./.github/workflows/cd.yml
+    secrets: inherit
