@@ -4,10 +4,7 @@ name: CD
 
 on:
     workflow_call:
-        workflows: ['CI']
-        types: [completed]
-        branches:
-            - advanced
+        
 jobs:
     deploy:
      # Run deployment only if CI succeeds
