@@ -6,7 +6,7 @@ on:
         
 jobs:
     deploy:
-     # Run deployment only if CI succeeds
+     # Run deployment only if CI succeeds.
 
         runs-on: self-hosted
         steps:
