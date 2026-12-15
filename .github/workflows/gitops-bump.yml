@@ -22,11 +22,20 @@ jobs:
         with:
           fetch-depth: 0   # `git pull --rebase` below needs real history
 
+      # Pinned to an exact release and verified against its SHA-256. The old "releases/latest"
+      # URL ran whatever binary was newest at that moment, unchecked, in a job that is allowed
+      # to push to this repository. To upgrade: pick a release at least a couple of weeks old,
+      # download yq_linux_amd64, compare its sha256sum with that release's checksums-bsd file,
+      # and update both values below.
       - name: Install yq
+        env:
+          YQ_VERSION: v4.54.3
+          YQ_SHA256: 129534601871538efe0ba4c5e62a34fb1d5f469bcb975c4fddeb467d82974973
         run: |
-          sudo wget -qO /usr/local/bin/yq \
-            https://github.com/mikefarah/yq/releases/latest/download/yq_linux_amd64
-          sudo chmod +x /usr/local/bin/yq
+          set -eu
+          wget -qO /tmp/yq "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/yq_linux_amd64"
+          echo "${YQ_SHA256}  /tmp/yq" | sha256sum -c -
+          sudo install -m 0755 /tmp/yq /usr/local/bin/yq
 
       - name: Write image refs into manifests
         env:

@@ -2,6 +2,13 @@ name: Sonar Scan
 
 on:
     workflow_call:
+        # Optional on purpose: Sonar is advisory in this pipeline (the scan step below is
+        # continue-on-error), so a repository without Sonar set up still builds and ships.
+        secrets:
+            SONAR_TOKEN:
+                required: false
+            SONAR_HOST_URL:
+                required: false
 
 jobs:
     sonar-scanner:

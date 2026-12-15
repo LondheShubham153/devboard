@@ -2,6 +2,9 @@ name: Docker Scan
 
 on: 
     workflow_call:
+        secrets:
+            DOCKERHUB_TOKEN:
+                required: true
 
 jobs:
     docker-file-lint-and-scan:
@@ -46,9 +49,12 @@ jobs:
                 name: otel-bootstrap-requirements
                 path: reports/otel-bootstrap-requirements.txt
 
+            # Blocks the pipeline on a fixable CRITICAL vulnerability. If one is holding you up
+            # and you cannot fix it yet, set the repository variable SECURITY_GATES_WARN_ONLY to
+            # true to turn this into a warning while you triage.
             - name: Run Trivy vulnerability scanner
               uses: aquasecurity/trivy-action@v0.36.0
-              continue-on-error: true
+              continue-on-error: ${{ vars.SECURITY_GATES_WARN_ONLY == 'true' }}
               with:
                 image-ref: devboard-${{ matrix.folders }}:ci
                 format: 'table'

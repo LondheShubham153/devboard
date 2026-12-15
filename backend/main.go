@@ -18,7 +18,10 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"os/signal"
 	"strconv"
+	"strings"
+	"syscall"
 	"time"
 
 	"github.com/XSAM/otelsql"
@@ -72,6 +75,7 @@ func main() {
 	if err != nil {
 		log.Fatalf("[backend] FATAL open db: %v", err)
 	}
+	defer db.Close()
 	db.SetMaxOpenConns(10)
 
 	// Wait for Postgres to accept connections (compose start ordering).
@@ -87,6 +91,51 @@ func main() {
 	}
 	log.Println("[backend] connected to postgres")
 
+	port := env("PORT", "8080")
+	srv := &http.Server{
+		Addr:    ":" + port,
+		Handler: newRouter(),
+		// A client that opens a connection and then dribbles its headers can no longer
+		// hold it open forever.
+		ReadHeaderTimeout: 10 * time.Second,
+	}
+
+	// Kubernetes sends SIGTERM on every rollout and scale-down. Plain r.Run() would die on
+	// the spot: in-flight requests are cut off and, because a killed process runs no
+	// deferred functions, the tracing flush below would never happen (despite what the
+	// comment in tracing.go promises). So: catch the signal, stop accepting new
+	// connections, let running requests finish, and only then return from main so the
+	// deferred db.Close() and shutdownTracing() actually run.
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	serverErr := make(chan error, 1)
+	go func() {
+		log.Printf("[backend] listening on :%s", port)
+		serverErr <- srv.ListenAndServe()
+	}()
+
+	select {
+	case err := <-serverErr:
+		// ListenAndServe only returns by itself when it failed (port already in use, ...).
+		log.Printf("[backend] FATAL: %v", err)
+		shutdownTracing() // os.Exit skips deferred calls, so flush explicitly
+		os.Exit(1)
+	case <-ctx.Done():
+		log.Println("[backend] shutting down")
+	}
+
+	stop() // restore default signal handling: a second Ctrl+C now kills the process
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := srv.Shutdown(shutdownCtx); err != nil {
+		log.Printf("[backend] shutdown: %v", err)
+	}
+}
+
+// newRouter builds the HTTP routes. It is a function of its own, not inline in main(),
+// so tests can drive the real routes without a database or a listening server.
+func newRouter() *gin.Engine {
 	r := gin.Default()
 
 	// Reads the incoming traceparent header, starts a server span as its
@@ -106,11 +155,7 @@ func main() {
 	r.PATCH("/tasks/:id", updateTask)
 	r.GET("/search", searchTasks)
 
-	port := env("PORT", "8080")
-	log.Printf("[backend] listening on :%s", port)
-	if err := r.Run(":" + port); err != nil {
-		log.Fatalf("[backend] FATAL: %v", err)
-	}
+	return r
 }
 
 func listProjects(c *gin.Context) {
@@ -194,7 +239,7 @@ func createTask(c *gin.Context) {
 		Status      string `json:"status"`
 		Priority    string `json:"priority"`
 	}
-	if err := c.ShouldBindJSON(&body); err != nil || body.Title == "" || body.ProjectID == 0 {
+	if err := c.ShouldBindJSON(&body); err != nil || strings.TrimSpace(body.Title) == "" || body.ProjectID == 0 {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "title and project_id are required"})
 		return
 	}
@@ -203,6 +248,16 @@ func createTask(c *gin.Context) {
 	}
 	if body.Priority == "" {
 		body.Priority = "medium"
+	}
+	// Reject a bad value here with a clear 400. Without this check it would reach the
+	// database's CHECK constraint and come back as an opaque 500 "internal error".
+	if err := validateEnum("status", body.Status, validStatuses); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	if err := validateEnum("priority", body.Priority, validPriorities); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
 	}
 	row := db.QueryRowContext(c.Request.Context(),
 		`INSERT INTO tasks (title, description, project_id, status, priority)
@@ -229,29 +284,14 @@ func updateTask(c *gin.Context) {
 		return
 	}
 
-	// Whitelist the columns a PATCH may touch — never trust raw keys in SQL.
-	allowed := map[string]bool{
-		"title": true, "description": true, "status": true, "priority": true,
-	}
-	sets := []string{}
-	args := []interface{}{}
-	i := 1
-	for k, v := range patch {
-		if !allowed[k] {
-			continue
-		}
-		sets = append(sets, k+"=$"+strconv.Itoa(i))
-		args = append(args, v)
-		i++
-	}
-	if len(sets) == 0 {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "no updatable fields"})
+	// validate.go checks the values and builds the SQL from a whitelist of column
+	// names — never trust raw keys in SQL. Its errors are fixed strings written in
+	// our code (never database text), so they are safe to show the client.
+	query, args, err := buildUpdate(patch, id, taskReturning)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	args = append(args, id)
-
-	query := "UPDATE tasks SET " + join(sets, ", ") +
-		" WHERE id=$" + strconv.Itoa(i) + taskReturning
 	row := db.QueryRowContext(c.Request.Context(), query, args...)
 	task, err := scanTask(row)
 	if err == sql.ErrNoRows {
@@ -329,17 +369,6 @@ func scanTasks(rows *sql.Rows) ([]Task, error) {
 		tasks = append(tasks, t)
 	}
 	return tasks, rows.Err()
-}
-
-func join(parts []string, sep string) string {
-	out := ""
-	for i, p := range parts {
-		if i > 0 {
-			out += sep
-		}
-		out += p
-	}
-	return out
 }
 
 func fail(c *gin.Context, err error) {
