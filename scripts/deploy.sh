@@ -12,6 +12,11 @@ ok()   { printf '\033[1;32m  ✓ %s\033[0m\n' "$*"; }
 warn() { printf '\033[1;33m  ! %s\033[0m\n' "$*"; }
 
 # --- 0. Preflight ---
+# Catch the config mistakes that otherwise surface 20 minutes in: Argo CD pointing at the
+# wrong repo, or the secret store on the wrong region. It checks what is on GitHub,
+# because that is what Argo CD will deploy. (Fix with scripts/configure.sh, then push.)
+bash scripts/preflight.sh --config
+
 say "Preflight"
 
 for bin in kubectl helm aws git; do

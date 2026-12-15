@@ -31,8 +31,16 @@ jobs:
                 go-version-file: backend/go.mod
                 cache-dependency-path: backend/go.sum
 
-            - name: Run Go Formatter
-              run: go fmt ./...
+            # `go fmt` rewrites files and exits 0, so as a CI step it could never fail a build.
+            # `gofmt -l` only lists the files that need formatting, which lets us fail on them.
+            - name: Check Go formatting
+              run: |
+                unformatted="$(gofmt -l .)"
+                if [ -n "$unformatted" ]; then
+                  echo "These files are not gofmt-formatted (fix with: cd backend && gofmt -w .):"
+                  echo "$unformatted"
+                  exit 1
+                fi
               working-directory: backend
 
             - name: Run Go Vet

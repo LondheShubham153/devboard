@@ -13,6 +13,13 @@ on:
     branches: [mega-project]
   workflow_dispatch:
 
+# Least privilege by default. Nothing in this pipeline needs to write to the repo except
+# the gitops-bump job, which asks for contents: write itself. pull-requests: read lets
+# Gitleaks list the commits of a pull request.
+permissions:
+  contents: read
+  pull-requests: read
+
 jobs:
   prep:
     runs-on: ubuntu-latest
@@ -30,10 +37,15 @@ jobs:
     uses: ./.github/workflows/dependency-scan.yml
   docker-checks:
     uses: ./.github/workflows/docker-scans.yml
-    secrets: inherit
+    # Pass only the secret each workflow uses. `secrets: inherit` hands over every secret
+    # the repository has, including ones a scanner has no business seeing.
+    secrets:
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
   sonar-qube:
     uses: ./.github/workflows/sonar-scan.yml
-    secrets: inherit
+    secrets:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
   code-tests:
     uses: ./.github/workflows/code-tests.yml
 
@@ -43,7 +55,8 @@ jobs:
     uses: ./.github/workflows/docker-push.yml
     with:
       image_tag: ${{ needs.prep.outputs.tag }}
-    secrets: inherit
+    secrets:
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
 
   gitops-bump:
     if: github.event_name != 'pull_request'

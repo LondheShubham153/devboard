@@ -19,8 +19,16 @@ jobs:
                 go-version-file: backend/go.mod
                 cache-dependency-path: backend/go.sum
 
+            # The three audit steps below BLOCK the pipeline on findings (the reports are uploaded
+            # either way). If a finding in code you do not control is holding you up, set the
+            # repository variable SECURITY_GATES_WARN_ONLY to true to downgrade them to warnings
+            # while you triage.
+            #
+            # `shell: bash` matters: it turns on pipefail. Without it, `scanner | tee report`
+            # reports tee's exit code (always 0), so a failing scan could never fail the step.
             - name: Govulncheck
-              continue-on-error: true
+              shell: bash
+              continue-on-error: ${{ vars.SECURITY_GATES_WARN_ONLY == 'true' }}
               run: |
                 go install golang.org/x/vuln/cmd/govulncheck@v1.1.4
                 (cd backend && govulncheck ./...) | tee reports/backend-govulncheck.txt
@@ -33,8 +41,9 @@ jobs:
                 cache-dependency-path: frontend/package-lock.json
 
             - name: npm audit
-              continue-on-error: true
-              run: (cd frontend && npm audit) | tee reports/frontend-npm-audit.txt
+              shell: bash
+              continue-on-error: ${{ vars.SECURITY_GATES_WARN_ONLY == 'true' }}
+              run: (cd frontend && npm audit --audit-level=high) | tee reports/frontend-npm-audit.txt
 
             - name: Setup Python
               uses: actions/setup-python@v7
@@ -42,7 +51,8 @@ jobs:
                 python-version: '3.13'
 
             - name: pip-audit
-              continue-on-error: true
+              shell: bash
+              continue-on-error: ${{ vars.SECURITY_GATES_WARN_ONLY == 'true' }}
               run: |
                 pip install --require-hashes --only-binary :all: -r ai-service/requirements-dev.lock
                 pip-audit --require-hashes -r ai-service/requirements.lock | tee reports/ai-pip-audit.txt

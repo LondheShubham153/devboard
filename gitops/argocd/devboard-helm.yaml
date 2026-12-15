@@ -7,7 +7,7 @@ spec:
   project: default
 
   source:
-    repoURL: https://github.com/LondheShubham153/devboard.git
+    repoURL: https://github.com/kshitij9896/devboard.git
     targetRevision: mega-project
     path: helm/devboard
     helm:
