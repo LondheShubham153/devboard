@@ -13,7 +13,7 @@ jobs:
         runs-on: ubuntu-latest
         steps: 
             - name: Code Checkout
-              uses: action/Checkout@v7
+              uses: actions/Checkout@v7
 
             - name: Setting up NodeJs
               uses: actions/setup-node@v6
