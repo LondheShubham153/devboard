@@ -24,13 +24,29 @@ jobs:
             
             - name: Install npm packages
               run: npm install
+              working-directory: frontend
 
             - name: Run Linter
               run: npm run lint
+              working-directory: frontend
             
             - name: Run Tests
               run: npm run test
+              working-directory: frontend
+            
+            - name: Docker Setup [Login]
+              uses: docker/login-action@v3
+              with:
+                username: ${{ vars.DOCKERHUB_USERNAME }}
+                password: ${{ secrets.DOCKERHUB_TOKEN }}
 
+            - name: Docker Build and Push
+              uses: docker/build-push-action@v6
+              with:
+                context: ./frontend/Dockerfile.multistage
+                push: true
+                tags: ${{vars.DOCKERHUB_USERNAME}}/devboard-frontend:latest
+             
                        
 #    backend:
 
