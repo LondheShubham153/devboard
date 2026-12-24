@@ -1,3 +1,5 @@
+# GOAL -  I have to Lint, Build, Test the code for frontend and backend
+# Then push the image to DOckerHub
 name: CI
 
 on:
@@ -5,6 +7,44 @@ on:
     branches: [advanced]
 
 jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Code Checkout
+        uses: actions/checkout@v7
+
+      - name: Setting up NodeJs
+        uses: actions/setup-node@v6
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install npm packages
+        run: npm install
+        working-directory: frontend
+
+      - name: Run Linter
+        working-directory: frontend
+        run: npm run lint
+
+      - name: Run Tests
+        working-directory: frontend
+        run: npm run test
+
+      - name: Docker Setup [Login]
+        uses: docker/login-action@v4
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Docker Build and Push
+        uses: docker/build-push-action@v7
+        with:
+          context: ./frontend
+          push: true
+          tags: ${{ vars.DOCKERHUB_USERNAME }}/devboard-frontend:latest
+
   backend:
     runs-on: ubuntu-latest
     steps:
@@ -21,13 +61,13 @@ jobs:
       - name: Run Go Formatter
         run: go fmt
         working-directory: backend
-        
+
       - name: Run Go vet
         run: go vet
         working-directory: backend
 
       - name: Run Tests
-         run: go test
+        run: go test
         working-directory: backend
 
       - name: Docker Setup [Login]
@@ -39,7 +79,6 @@ jobs:
       - name: Docker Build and Push
         uses: docker/build-push-action@v7
         with:
-          context: ./backend  
+          context: ./backend
           push: true
           tags: ${{ vars.DOCKERHUB_USERNAME }}/devboard-backend:latest
-
