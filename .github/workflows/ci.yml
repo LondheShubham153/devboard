@@ -1,10 +1,10 @@
-# GOAL -  I have to Lint, Build, Test the code for frontend and backend
-# Then push the image to DOckerHub
+# GOAL - Lint, Build, Test the code for frontend and backend
+# Then push the image to DockerHub
 name: CI
 
 on:
   push:
-    branches: [advanced]
+    branches: [master]
 
 jobs:
   frontend:
@@ -84,7 +84,6 @@ jobs:
           tags: ${{ vars.DOCKERHUB_USERNAME }}/devboard-backend:latest
 
   deploy:
-    needs: [frontend,backend]
+    needs: [frontend, backend]
     uses: ./.github/workflows/cd.yml
     secrets: inherit
-      
