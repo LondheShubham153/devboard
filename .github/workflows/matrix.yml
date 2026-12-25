@@ -3,9 +3,11 @@ name: Go Linter
 
 on:
     schedule:
-      - cron: '45 12 * * *'  
+      - cron: '7 5 * * *'  
 
 jobs:
+     environment:
+        docker-user: ${{ vars.DOCKERHUB_USERNAME }}
      code-format:
         runs-on: ubuntu-latest
         strategy:
