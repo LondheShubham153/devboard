@@ -7,10 +7,10 @@ on:
     paths:
       - '**'
       - '!.github/workflows/**'
-    branches: [master]
+    branches: [feat/matrix-docker-build]
 
 jobs:
-  frontend:
+  lint-frontend:
     runs-on: ubuntu-latest
     steps:
       - name: Code Checkout
@@ -35,20 +35,7 @@ jobs:
         working-directory: frontend
         run: npm run test
 
-      - name: Docker Setup [Login]
-        uses: docker/login-action@v4
-        with:
-          username: ${{ vars.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-
-      - name: Docker Build and Push
-        uses: docker/build-push-action@v7
-        with:
-          context: ./frontend
-          push: true
-          tags: ${{ vars.DOCKERHUB_USERNAME }}/devboard-frontend:latest
-
-  backend:
+  lint-backend:
     runs-on: ubuntu-latest
     steps:
       - name: Code Checkout
@@ -72,6 +59,16 @@ jobs:
         working-directory: backend
         run: go test ./...
 
+  build-and-push:
+    needs: [lint-frontend, lint-backend]
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: ['frontend', 'backend']
+    steps:
+      - name: Code Checkout
+        uses: actions/checkout@v7
+
       - name: Docker Setup [Login]
         uses: docker/login-action@v4
         with:
@@ -81,12 +78,11 @@ jobs:
       - name: Docker Build and Push
         uses: docker/build-push-action@v7
         with:
-          context: ./backend
+          context: ./${{ matrix.service }}
           push: true
-          tags: ${{ vars.DOCKERHUB_USERNAME }}/devboard-backend:latest
+          tags: ${{ vars.DOCKERHUB_USERNAME }}/devboard-${{ matrix.service }}:latest
 
   deploy:
-    needs: [frontend, backend]
+    needs: [lint-frontend, lint-backend, build-and-push]
     uses: ./.github/workflows/cd.yml
     secrets: inherit
-      
