@@ -2,7 +2,8 @@
 name: Go Linter
 
 on:
-    workflow_dispatch:                    # Means button
+    schedule:
+      - cron: '45 12 * * *'  
 
 jobs:
      code-format:
