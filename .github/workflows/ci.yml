@@ -1,19 +1,10 @@
-
-# GOAL -  I have to Lint, Build, Test the code for frontend and backend
- Check failure on line 1 in .github/workflows/ci.yml
-
-
-GitHub Actions
-/ .github/workflows/ci.yml
-Invalid workflow file
-
-(Line: 86, Col: 5): Unexpected value 'deploy'
-# Then push the image to DOckerHub
+# GOAL - Lint, Build, Test the code for frontend and backend
+# Then push the image to DockerHub
 name: CI
 
 on:
   push:
-    branches: [advanced]
+    branches: [master]
 
 jobs:
   frontend:
@@ -63,9 +54,9 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v6
         with:
-          go-version: '1.23'
-          go-veresion-file: 'go.mod'
-          cache-dependency-path: go.sum
+          go-version: "1.23"
+          go-version-file: "backend/go.mod"
+          cache-dependency-path: backend/go.sum
 
       - name: Run Go Formatter
         run: go fmt
@@ -92,7 +83,7 @@ jobs:
           push: true
           tags: ${{ vars.DOCKERHUB_USERNAME }}/devboard-backend:latest
 
-    deploy:
-      needs: [frontend, backend]
-      uses: ./.github/workflows/cd.yml
-      secrets: inherit
+  deploy:
+    needs: [frontend, backend]
+    uses: ./.github/workflows/cd.yml
+    secrets: inherit
