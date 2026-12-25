@@ -1,13 +1,13 @@
 # GOAL -  I have to Lint, Build, Test the code for frontend and backend
-# Then push the image to DOckerHub
+# Then push the image to DockerHub
 name: CI
 
 on:
   push:
-      paths:
-        - '**'
-        - '!.github/workflows/**'
-      branches: [master]
+    paths:
+      - '**'
+      - '!.github/workflows/**'
+    branches: [master]
 
 jobs:
   frontend:
@@ -24,8 +24,8 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
 
       - name: Install npm packages
-        run: npm install
         working-directory: frontend
+        run: npm ci
 
       - name: Run Linter
         working-directory: frontend
@@ -58,20 +58,19 @@ jobs:
         uses: actions/setup-go@v6
         with:
           go-version: '1.23'
-          go-veresion-file: 'go.mod'
-          cache-dependency-path: go.sum
+          cache-dependency-path: backend/go.sum
 
       - name: Run Go Formatter
-        run: go fmt
         working-directory: backend
+        run: go fmt ./...
 
       - name: Run Go vet
-        run: go vet
         working-directory: backend
+        run: go vet ./...
 
       - name: Run Tests
-        run: go test
         working-directory: backend
+        run: go test ./...
 
       - name: Docker Setup [Login]
         uses: docker/login-action@v4
@@ -86,8 +85,8 @@ jobs:
           push: true
           tags: ${{ vars.DOCKERHUB_USERNAME }}/devboard-backend:latest
 
-    deploy:
-      needs: [frontend, backend]
-      uses: ./.github/workflows/cd.yml
-      secrets: inherit
+  deploy:
+    needs: [frontend, backend]
+    uses: ./.github/workflows/cd.yml
+    secrets: inherit
       
