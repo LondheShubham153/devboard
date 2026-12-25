@@ -2,8 +2,7 @@
 name: Go Linter
 
 on:
-    schedule:
-      - cron: '7 5 * * *'  
+    workflow_dispatch:
 
 jobs:
      environment:
