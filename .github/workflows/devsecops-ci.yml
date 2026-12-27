@@ -1,17 +1,15 @@
-# Goal - To run end to end devsecops pipeline 
+# Goal - To run end to end devsecops pipeline
 
-name: DevSecOps 
+name: DevSecOps
 
 on:
   push:
     branches: [master]
 
 jobs:
-  
   # Code Stage ( With shift left)
   code-quality:
     uses: ./.github/workflows/code-quality.yml
-
 
   # Secret Scanning Stage
   secret-scanning:
@@ -21,16 +19,12 @@ jobs:
   dependency-scan:
     uses: ./.github/workflows/dependency-scan.yml
 
-
   # docker check stage
   docker-scans:
     uses: ./.github/workflows/docker-scans.yml
     secrets: inherit
-    
 
   # SonarQube
   sonar_qube:
-    uses: ./.github/workflowws/sonar-scan.yml
+    uses: ./.github/workflows/sonar-scan.yml
     secrets: inherit
-
-    
