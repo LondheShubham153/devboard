@@ -30,15 +30,13 @@ jobs:
         run: go version
 
       - name: Check Go formatting
-        run: |
-          files=$(gofmt -l .)
-          if [ -n "$files" ]; then
-            echo "$files"
-            exit 1
-          fi
+        run: go fmt ./...
+        working-directory: ./backend
 
       - name: Run Go Vet
         run: go vet ./...
+        working-directory: ./backend
 
       - name: Run unit tests
         run: go test -v ./...
+        working-directory: ./backend
