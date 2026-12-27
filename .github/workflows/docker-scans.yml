@@ -1,0 +1,41 @@
+# Goal Ensure the docker files and docker images are security tested
+
+name: Docker Scans
+
+on:
+  workflow_call:
+
+jobs:
+  docker-file-lint-and-scan:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        folders: ['frontend', 'backend']
+    steps:
+      - name: Code Checkout
+        uses: actions/checkout@v7
+
+      - name: ${{ matrix.folders }} Dockerfile Linter
+        uses: hadolint/hadolint-acti  on@v3.1.0
+        with:
+          dockerfile: ${{ matrix.folders }}/Dockerfile
+
+      - name: Docker Setup
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Docker Build ${{ matrix.folders }}
+        run: docker build -t ${{ vars.DOCKERHUB_USERNAME }}/devboard-${{ matrix.folders }}:latest . 
+        working-directory: ${{ matrix.folders }}
+
+      - name: Run Trivy Scan ${{ matrix.folders }}
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: ${{ vars.DOCKERHUB_USERNAME }}/devboard-${{ matrix.folders }}:latest
+          format: 'table'
+          exit-code: '1'
+          ignore-unfixed: true
+          vuln-type: 'os,library'
+          severity: 'CRITICAL'

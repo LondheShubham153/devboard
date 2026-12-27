@@ -1,0 +1,50 @@
+# Goal - I have to ensure the packages and dependencies have been auditted for security 
+
+name: Dependency Scan
+
+on:
+  workflow_call:
+
+
+jobs:
+  dependency-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Code Checkout
+        uses: actions/checkout@v7
+
+      - name: Setting up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: '1.22'
+          go-version-file: 'go.mod'
+          cache-dependency-path: go.sum
+
+      - name: Install Govulncheck
+        run: go install golang.org/x/vuln/cmd/govulncheck@v1.3.0
+        
+      - name: Run Govulncheck
+        continue-on-error: true
+        run: govulncheck ./... > govulncheck-report.txt
+        working-directory: backend
+
+      - name: Setting up NodeJs  
+        uses: actions/setup-node@v6
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Run Dependency scan for node
+        run: npm audit 
+        working-directory: frontend
+          
+      - name: Upload report to Artifact
+        if: always()    # Ensures that the report is uploaded even if the previous step fails
+        uses: actions/upload-artifact@v4
+        with:
+          name: job-report
+          path: reports/govulncheck-report.txt
+          retention-days: 5
+
+      

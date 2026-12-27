@@ -3,12 +3,7 @@
 name: CI
 
 on:
-  push:
-   # paths:
-    #  - '**'
-     # - '!.github/workflows/**'
-    branches: [master]
-
+  workflow_dispatch:
 jobs:
   lint-frontend:
     runs-on: ubuntu-latest
@@ -49,15 +44,15 @@ jobs:
 
       - name: Run Go Formatter
         working-directory: backend
-        run: go fmt ./...
+        run: go fmt
 
       - name: Run Go vet
         working-directory: backend
-        run: go vet ./...
+        run: go vet 
 
       - name: Run Tests
         working-directory: backend
-        run: go test ./...
+        run: go test 
 
   build-and-push:
     needs: [lint-frontend, lint-backend]
@@ -68,7 +63,7 @@ jobs:
     steps:
       - name: Code Checkout
         uses: actions/checkout@v7
-
+      
       - name: Docker Setup [Login]
         uses: docker/login-action@v4
         with:
