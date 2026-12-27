@@ -7,10 +7,10 @@ on:
     paths: 
       - '**'
       - '!.github/workflows/**'
-    branches: [master]
+    branches: [feat/matrix-docker-build]
 
 jobs:
-  frontend:
+  frontend-lint:
     runs-on: ubuntu-latest
 
     defaults:
@@ -40,21 +40,8 @@ jobs:
       - name: Build application
         run: npm run build     
         
-      - name: Log in to DockerHub
-        uses: docker/login-action@v4
-        with:
-          username: ${{ vars.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Docker build and push
-        uses: docker/build-push-action@v7
-        with:
-          context: ./frontend
-          file: ./frontend/Dockerfile
-          push: true
-          tags: ${{ vars.DOCKERHUB_USERNAME }}/frontend:latest
-
-  backend:
+  backend-lint:
     runs-on: ubuntu-latest
 
     defaults:
@@ -93,21 +80,34 @@ jobs:
       - name: Build application
         run: go build -o /tmp/backend .
 
+     
+  build-and-push-images:
+    needs: [frontend-lint, backend-lint]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        folder: ['frontend', 'backend']
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
       - name: Log in to DockerHub
         uses: docker/login-action@v4
         with:
           username: ${{ vars.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Docker build and push
+      
+      - name: Docker build and push backend image
         uses: docker/build-push-action@v7
         with:
-          context: ./backend
-          file: ./backend/Dockerfile
+          context: ${{ matrix.folder }}
+          file: ${{ matrix.folder }}/Dockerfile
           push: true
-          tags: ${{ vars.DOCKERHUB_USERNAME }}/backend:latest
+          tags: ${{ vars.DOCKERHUB_USERNAME }}/${{ matrix.folder }}:latest
 
   deploy:
-    needs: [frontend, backend]
+    needs: [frontend-lint, backend-lint, build-and-push-images]
     uses: ./.github/workflows/cd.yml
     secrets: inherit
