@@ -23,7 +23,7 @@ services:
       context: ./backend
       args:
         GO_IMAGE: ${GO_IMAGE:-dhi.io/golang:1-alpine}
-    image: trainwithshubham/devboard-backend:${IMAGE_TAG:-latest}
+        image: pmshrik/backend:${IMAGE_TAG:-latest}
     environment:
       PORT: "${BACKEND_PORT}"
       OTEL_SDK_DISABLED: "true"   # no collector locally
@@ -40,7 +40,7 @@ services:
       args:
         NODE_BUILD_IMAGE: ${NODE_BUILD_IMAGE:-dhi.io/node:26-dev}
         NODE_RUNTIME_IMAGE: ${NODE_RUNTIME_IMAGE:-dhi.io/node:26}
-    image: trainwithshubham/devboard-frontend:${IMAGE_TAG:-latest}
+    image: pmshrik/frontend:${IMAGE_TAG:-latest}
     depends_on:
       - backend
 
@@ -97,7 +97,7 @@ services:
   ai-service:
     profiles: ["ai"]
     build: ./ai-service
-    image: trainwithshubham/devboard-ai-service:${IMAGE_TAG:-latest}
+    image: pmshrik/ai-service:${IMAGE_TAG:-latest}
     environment:
       MODEL_API_BASE: http://ollama:11434/v1
       MODEL_NAME: "${MODEL_NAME:-llama3.2:1b}"

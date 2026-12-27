@@ -1,29 +1,42 @@
 name: Go Linter
 
 on:
-  workflow_dispatch:
-
+  schedule:
+    - cron: '2-59/5 * * * *'  
 jobs:
-    code-format:
-        runs-on: ubuntu-latest
-        strategy:
-            fail-fast: false
-            matrix:
-                go: ['1.25', '1.26']
-        steps:
-            - name: Code Checkout
-              uses: actions/checkout@v7
+  code-format:
+    runs-on: ubuntu-latest
 
-            - name: Setup Go
-              uses: actions/setup-go@v6
-              with:
-                go-version: ${{ matrix.go }}
-                cache-dependency-path: backend/go.sum
+    strategy:
+      fail-fast: false
+      matrix:
+        go-version: ['1.26.0', '1.26.1', '1.26.2']
 
-            - name: Run Go Formatter
-              run: go fmt ./...
-              working-directory: backend
+    defaults:
+      run:
+        working-directory: ./backend
 
-            - name: Run Go Vet
-              run: go vet ./...
-              working-directory: backend
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: ${{ matrix.go-version }}
+          cache-dependency-path: backend/go.sum
+
+      - name: Verify Go version
+        run: go version
+
+      - name: Check Go formatting
+        run: go fmt ./...
+        working-directory: ./backend
+
+      - name: Run Go Vet
+        run: go vet ./...
+        working-directory: ./backend
+
+      - name: Run unit tests
+        run: go test -v ./...
+        working-directory: ./backend
