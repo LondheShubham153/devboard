@@ -7,7 +7,7 @@ on:
     # paths: 
     #   - '**'
     #   - '!.github/workflows/**'
-    branches: [feat/shrikanth-matrix-docker]
+    branches: [feat/shrikanth-matrix-build]
 
 jobs:
   frontend-lint:
@@ -99,15 +99,15 @@ jobs:
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       
-      - name: Docker build and push backend image
+      - name: Docker build and push ${{ matrix.folder }} image
         uses: docker/build-push-action@v7
         with:
-          context: ${{ matrix.folder }}
-          file: ${{ matrix.folder }}/Dockerfile
+          context: ./${{ matrix.folder }}
+          file: ./${{ matrix.folder }}/Dockerfile
           push: true
           tags: ${{ vars.DOCKERHUB_USERNAME }}/${{ matrix.folder }}:latest
 
   deploy:
-    needs: [frontend-lint, backend-lint, build-and-push-images]
+    needs: build-and-push-images
     uses: ./.github/workflows/cd.yml
     secrets: inherit
