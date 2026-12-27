@@ -7,7 +7,7 @@ on:
     paths: 
       - '**'
       - '!.github/workflows/**'
-    branches: [feat/matrix-docker-build]
+    branches: [feat/shrikanth-matrix-docker]
 
 jobs:
   frontend-lint:
